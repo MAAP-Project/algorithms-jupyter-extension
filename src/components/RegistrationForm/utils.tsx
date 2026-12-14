@@ -1,4 +1,4 @@
-import { FORM_FIELDS } from '../../constants';
+import { DEFAULT_OUTDIR_MAX_GB, FORM_FIELDS } from '../../constants';
 import {
   AlgorithmConfig,
   AlgorithmConfigInput
@@ -54,6 +54,18 @@ const _validateTimeLimit = (timeLimit: any) => {
   const value = Number(timeLimit);
   if (!Number.isInteger(value) || value < 1) {
     const msg = 'Time limit must be a whole number of seconds (at least 1)';
+    console.error(msg);
+    alert(msg);
+    return false;
+  }
+  return true;
+};
+
+const _validateOutdirMax = (outdirMax: any) => {
+  const value = Number(outdirMax);
+  if (!Number.isInteger(value) || value < 1) {
+    const msg =
+      'Output directory size must be a whole number of GB (at least 1)';
     console.error(msg);
     alert(msg);
     return false;
@@ -142,6 +154,9 @@ export const isValidAlgorithmConfig = (
       return false;
     }
     if (!_validateCoresMin(config.cores_min)) {
+      return false;
+    }
+    if (!_validateOutdirMax(config.outdir_max)) {
       return false;
     }
     if (!_validateTimeLimit(config.time_limit)) {
@@ -268,7 +283,7 @@ export const buildAlgorithmConfig = (data: AlgorithmData): string => {
     keywords: '',
     inputs: [],
     outputs: [],
-    outdir_max: 0
+    outdir_max: DEFAULT_OUTDIR_MAX_GB
   };
 
   Object.keys(data).forEach(key => {
@@ -317,7 +332,14 @@ export const buildAlgorithmConfig = (data: AlgorithmData): string => {
     });
   }
 
-  configData.outdir_max = 20;
+  // Output directory size is optional; fall back to the default when not provided
+  if (
+    configData.outdir_max === undefined ||
+    configData.outdir_max === null ||
+    Number.isNaN(configData.outdir_max)
+  ) {
+    configData.outdir_max = DEFAULT_OUTDIR_MAX_GB;
+  }
   configData.outputs.push({
     name: 'out',
     type: 'Directory'
@@ -355,7 +377,8 @@ export const clearForm = (
       `input[name="${field.name}"]`
     ) as HTMLInputElement;
     if (inputElement) {
-      inputElement.value = '';
+      // Restore the field's default (if any) rather than leaving it blank
+      inputElement.value = field.default ?? '';
     }
   });
 

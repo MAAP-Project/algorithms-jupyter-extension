@@ -192,6 +192,36 @@ describe('buildAlgorithmConfig time limit', () => {
   );
 });
 
+describe('buildAlgorithmConfig outdir_max', () => {
+  const buildWithOutdirMax = (outdirMax: AlgorithmData['outdirMax']) => {
+    const data = baseAlgorithmData();
+    data.outdirMax = outdirMax;
+    return buildAlgorithmConfig(data);
+  };
+
+  it.each([[undefined], ['']])(
+    'defaults outdir_max to 20 when the value is %p',
+    outdirMax => {
+      const content = buildWithOutdirMax(outdirMax);
+      expect(content).not.toBe('');
+      expect(yaml.parse(content).outdir_max).toBe(20);
+    }
+  );
+
+  it('uses the provided outdir_max', () => {
+    const content = buildWithOutdirMax(50);
+    expect(yaml.parse(content).outdir_max).toBe(50);
+  });
+
+  it.each([[0], [-1], [2.5]])(
+    'rejects an invalid outdir_max of %p',
+    outdirMax => {
+      expect(buildWithOutdirMax(outdirMax)).toBe('');
+      expect(window.alert).toHaveBeenCalled();
+    }
+  );
+});
+
 describe('configInputToInputRow', () => {
   it('loads a required input', () => {
     expect(

@@ -32,6 +32,7 @@ export type AlgorithmData = {
   runCommand: string;
   ramMin: number;
   coresMin: number;
+  outdirMax?: number | string;
   buildCommand?: string;
   baseContainerURL?: string;
   algorithmContainerURL?: string;

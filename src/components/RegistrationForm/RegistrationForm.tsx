@@ -205,6 +205,11 @@ export const RegistrationForm = ({
     if (algorithmData.coresMin) {
       algorithmData.coresMin = Number(algorithmData.coresMin);
     }
+    // Output directory size is optional; a blank value falls back to the
+    // default in buildAlgorithmConfig
+    if (algorithmData.outdirMax) {
+      algorithmData.outdirMax = Number(algorithmData.outdirMax);
+    }
     // Time limit is optional; an empty value is dropped in buildAlgorithmConfig
     if (algorithmData.timeLimit) {
       algorithmData.timeLimit = Number(algorithmData.timeLimit);
@@ -375,6 +380,7 @@ export const RegistrationForm = ({
                 <tbody>
                   <FormRow formInput={FORM_FIELDS.ramMin} />
                   <FormRow formInput={FORM_FIELDS.coresMin} />
+                  <FormRow formInput={FORM_FIELDS.outdirMax} />
                 </tbody>
               </table>
             </FormSection>
