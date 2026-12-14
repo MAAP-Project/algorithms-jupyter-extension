@@ -45,6 +45,22 @@ const _validateCoresMin = (coresMin: any) => {
   return true;
 };
 
+const _validateTimeLimit = (timeLimit: any) => {
+  // Time limit is optional
+  if (timeLimit === undefined || timeLimit === null || timeLimit === '') {
+    return true;
+  }
+
+  const value = Number(timeLimit);
+  if (!Number.isInteger(value) || value < 1) {
+    const msg = 'Time limit must be a whole number of seconds (at least 1)';
+    console.error(msg);
+    alert(msg);
+    return false;
+  }
+  return true;
+};
+
 const _validateAlgorithmName = (algorithmName: string) => {
   let msg = '';
   if (!algorithmName) {
@@ -126,6 +142,9 @@ export const isValidAlgorithmConfig = (
       return false;
     }
     if (!_validateCoresMin(config.cores_min)) {
+      return false;
+    }
+    if (!_validateTimeLimit(config.time_limit)) {
       return false;
     }
   }
@@ -278,6 +297,15 @@ export const buildAlgorithmConfig = (data: AlgorithmData): string => {
       delete configData[key];
     }
   });
+
+  // Time limit is optional; omit it entirely when not provided
+  if (
+    configData.time_limit === undefined ||
+    configData.time_limit === null ||
+    Number.isNaN(configData.time_limit)
+  ) {
+    delete configData.time_limit;
+  }
 
   if (configData.inputs && configData.inputs.length > 0) {
     Object.keys(configData.inputs).forEach(key => {

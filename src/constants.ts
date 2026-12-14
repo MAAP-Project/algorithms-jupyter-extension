@@ -171,6 +171,16 @@ export const FORM_FIELDS = {
       'The command to build the algorithm environment in the base container',
     placeholder: 'Enter build command',
     type: 'text'
+  } as RegistrationFormInput,
+  timeLimit: {
+    name: 'timeLimit',
+    pythonic_name: 'time_limit',
+    label: 'Time Limit (seconds)',
+    tooltip:
+      'Maximum time, in seconds, that the algorithm may run before it is stopped (CWL ToolTimeLimit). Leave blank for no limit.',
+    placeholder: 'Enter time limit in seconds',
+    required: false,
+    type: 'number'
   } as RegistrationFormInput
 };
 

@@ -162,6 +162,36 @@ describe('buildAlgorithmConfig', () => {
   });
 });
 
+describe('buildAlgorithmConfig time limit', () => {
+  const buildWithTimeLimit = (timeLimit: AlgorithmData['timeLimit']) => {
+    const data = baseAlgorithmData();
+    data.timeLimit = timeLimit;
+    return buildAlgorithmConfig(data);
+  };
+
+  it.each([[''], [undefined], [NaN]])(
+    'omits time_limit when the value is %p',
+    timeLimit => {
+      const content = buildWithTimeLimit(timeLimit as any);
+      expect(content).not.toBe('');
+      expect(yaml.parse(content)).not.toHaveProperty('time_limit');
+    }
+  );
+
+  it('includes time_limit as a number when provided', () => {
+    const content = buildWithTimeLimit(3600);
+    expect(yaml.parse(content).time_limit).toBe(3600);
+  });
+
+  it.each([[-5], [0], [1.5]])(
+    'rejects an invalid time limit of %p',
+    timeLimit => {
+      expect(buildWithTimeLimit(timeLimit)).toBe('');
+      expect(window.alert).toHaveBeenCalled();
+    }
+  );
+});
+
 describe('configInputToInputRow', () => {
   it('loads a required input', () => {
     expect(

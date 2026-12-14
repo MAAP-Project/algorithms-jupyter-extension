@@ -80,3 +80,16 @@
 .inputs-table td.default-cell {
   min-width: calc(var(--input-width-compact) + var(--st-grid-unit2x));
 }
+
+/* A checkbox + label row inside a form table. Browsers give checkboxes a
+   default margin (e.g. 3px 3px 3px 4px), which pushes the box right of the
+   label column's left edge; drop it so the box lines up with the other labels. */
+.st-table td.checkbox-label-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--st-grid-unit);
+}
+
+.st-table td.checkbox-label-cell input[type='checkbox'] {
+  margin: 0;
+}

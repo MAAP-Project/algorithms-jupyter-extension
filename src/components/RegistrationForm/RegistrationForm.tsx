@@ -1,8 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Typography, IconButton, Tooltip } from '@mui/material';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Box,
+  Typography,
+  IconButton,
+  Tooltip
+} from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import InfoIcon from '@mui/icons-material/Info';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { MaapSettings, useMaapContext } from '../../MaapContext';
 import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { JupyterFrontEnd } from '@jupyterlab/application';
@@ -53,6 +62,7 @@ export const RegistrationForm = ({
   const [baseContainerURL, setBaseContainerURL] = useState<string>('');
   const [loadedBaseContainerURL, setLoadedBaseContainerURL] =
     useState<string>('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   useEffect(() => {
     getLatestSettings().then(s => {
@@ -91,6 +101,7 @@ export const RegistrationForm = ({
 
   const populateFormWithConfig = (config: AlgorithmConfig) => {
     clearForm(setInputRows, setUseAlgorithmContainer);
+    setShowAdvanced(false);
     if (!config || typeof config !== 'object') {
       Notification.error(
         'Selected file is not a valid algorithm configuration.',
@@ -129,6 +140,11 @@ export const RegistrationForm = ({
       }
     });
 
+    // Expand the advanced section if the config sets any advanced options
+    setShowAdvanced(
+      config.time_limit !== undefined && config.time_limit !== null
+    );
+
     // Handle inputs
     // TODO: handle outputs when that is configurable
     if (config.inputs && Array.isArray(config.inputs)) {
@@ -152,6 +168,7 @@ export const RegistrationForm = ({
   const handleClearForm = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     clearForm(setInputRows, setUseAlgorithmContainer);
+    setShowAdvanced(false);
     setLoadedBaseContainerURL('');
     setBaseContainerURL(settings?.defaultAppImage ?? '');
   };
@@ -195,6 +212,10 @@ export const RegistrationForm = ({
     }
     if (algorithmData.coresMin) {
       algorithmData.coresMin = Number(algorithmData.coresMin);
+    }
+    // Time limit is optional; an empty value is dropped in buildAlgorithmConfig
+    if (algorithmData.timeLimit) {
+      algorithmData.timeLimit = Number(algorithmData.timeLimit);
     }
 
     if (inputRows.length > 0) {
@@ -296,18 +317,25 @@ export const RegistrationForm = ({
             <Typography variant="h6" gutterBottom>
               Build Information
             </Typography>
-            <div style={{ marginBottom: '16px' }}>
-              <input
-                type="checkbox"
-                checked={useAlgorithmContainer}
-                onChange={() =>
-                  handleSetUseAlgorithmContainer(!useAlgorithmContainer)
-                }
-              />
-              <label>Use pre-built algorithm container</label>
-            </div>
             <table className="st-table margin-bottom-3">
               <tbody>
+                {/* A table row so the checkbox lines up with the labels of the
+                    other Build Information fields */}
+                <tr>
+                  <td colSpan={2} className="checkbox-label-cell">
+                    <input
+                      id="useAlgorithmContainer"
+                      type="checkbox"
+                      checked={useAlgorithmContainer}
+                      onChange={() =>
+                        handleSetUseAlgorithmContainer(!useAlgorithmContainer)
+                      }
+                    />
+                    <label htmlFor="useAlgorithmContainer">
+                      Use pre-built algorithm container
+                    </label>
+                  </td>
+                </tr>
                 <div
                   style={{ display: useAlgorithmContainer ? 'block' : 'none' }}
                 >
@@ -366,7 +394,7 @@ export const RegistrationForm = ({
             <Typography variant="h6" gutterBottom>
               Inputs
             </Typography>
-            <table className="st-table inputs-table">
+            <table className="st-table inputs-table margin-bottom-3">
               <thead>
                 <tr>
                   <th className="icon-cell">
@@ -518,6 +546,45 @@ export const RegistrationForm = ({
                 )}
               </tbody>
             </table>
+            {/* Content stays mounted while collapsed so the form can be
+                populated from a config and its values are still submitted */}
+            <Accordion
+              expanded={showAdvanced}
+              onChange={(_, expanded) => setShowAdvanced(expanded)}
+              disableGutters
+              elevation={0}
+              sx={{
+                bgcolor: 'transparent',
+                '&::before': { display: 'none' }
+              }}
+            >
+              <AccordionSummary
+                expandIcon={<ExpandMoreIcon />}
+                sx={{
+                  // Line the header up with the other section headers and keep
+                  // the arrow right next to the label instead of at the far edge
+                  // The header's bottom margin lives here (not on the Typography)
+                  // so the arrow centers on the text rather than text + margin
+                  px: 0,
+                  minHeight: 'auto',
+                  mb: theme => `calc(${theme.typography.h6.fontSize} * 0.35)`,
+                  justifyContent: 'flex-start',
+                  '& .MuiAccordionSummary-content': {
+                    flexGrow: 0,
+                    margin: 0
+                  }
+                }}
+              >
+                <Typography variant="h6">Advanced</Typography>
+              </AccordionSummary>
+              <AccordionDetails sx={{ px: 0, pt: 0 }}>
+                <table className="st-table">
+                  <tbody>
+                    <FormRow formInput={FORM_FIELDS.timeLimit} />
+                  </tbody>
+                </table>
+              </AccordionDetails>
+            </Accordion>
             <Box mt={4} sx={{ display: 'flex', gap: 2 }}>
               <button type="submit" className="st-button" disabled={false}>
                 Register Algorithm

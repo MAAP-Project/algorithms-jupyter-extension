@@ -41,5 +41,6 @@ export type AlgorithmData = {
   releaseNotes: string;
   citation: string;
   keywords: string;
+  timeLimit?: number | string;
   inputs: any[];
 };
