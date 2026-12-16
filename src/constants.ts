@@ -25,6 +25,9 @@ export const MAAP_API_ENDPOINTS = {
   GET_BUILD: 'api/build/{BUILD_ID}'
 };
 
+/** Default size (GB) of an algorithm's output directory (CWL outdirMax) */
+export const DEFAULT_OUTDIR_MAX_GB = 20;
+
 /**
  * Algorithm registration form fields
  * See AlgorithmData type in src/types/registration.ts
@@ -96,6 +99,16 @@ export const FORM_FIELDS = {
     placeholder: 'Enter minimum number of cores',
     required: true,
     type: 'number'
+  } as RegistrationFormInput,
+  outdirMax: {
+    name: 'outdirMax',
+    pythonic_name: 'outdir_max',
+    label: 'Output Directory Size (GB)',
+    tooltip: `Maximum size (in GB) of the algorithm's output directory. Defaults to ${DEFAULT_OUTDIR_MAX_GB}.`,
+    placeholder: 'Enter output directory size',
+    required: false,
+    type: 'number',
+    default: String(DEFAULT_OUTDIR_MAX_GB)
   } as RegistrationFormInput,
   baseContainerURL: {
     name: 'baseContainerURL',
@@ -171,6 +184,16 @@ export const FORM_FIELDS = {
       'The command to build the algorithm environment in the base container',
     placeholder: 'Enter build command',
     type: 'text'
+  } as RegistrationFormInput,
+  timeLimit: {
+    name: 'timeLimit',
+    pythonic_name: 'time_limit',
+    label: 'Time Limit (seconds)',
+    tooltip:
+      'Maximum time, in seconds, that the algorithm may run before it is stopped (CWL ToolTimeLimit). Leave blank for no limit.',
+    placeholder: 'Enter time limit in seconds',
+    required: false,
+    type: 'number'
   } as RegistrationFormInput
 };
 

@@ -32,6 +32,7 @@ export type AlgorithmData = {
   runCommand: string;
   ramMin: number;
   coresMin: number;
+  outdirMax?: number | string;
   buildCommand?: string;
   baseContainerURL?: string;
   algorithmContainerURL?: string;
@@ -41,5 +42,6 @@ export type AlgorithmData = {
   releaseNotes: string;
   citation: string;
   keywords: string;
+  timeLimit?: number | string;
   inputs: any[];
 };

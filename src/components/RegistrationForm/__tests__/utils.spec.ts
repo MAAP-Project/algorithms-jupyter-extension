@@ -162,6 +162,66 @@ describe('buildAlgorithmConfig', () => {
   });
 });
 
+describe('buildAlgorithmConfig time limit', () => {
+  const buildWithTimeLimit = (timeLimit: AlgorithmData['timeLimit']) => {
+    const data = baseAlgorithmData();
+    data.timeLimit = timeLimit;
+    return buildAlgorithmConfig(data);
+  };
+
+  it.each([[''], [undefined], [NaN]])(
+    'omits time_limit when the value is %p',
+    timeLimit => {
+      const content = buildWithTimeLimit(timeLimit as any);
+      expect(content).not.toBe('');
+      expect(yaml.parse(content)).not.toHaveProperty('time_limit');
+    }
+  );
+
+  it('includes time_limit as a number when provided', () => {
+    const content = buildWithTimeLimit(3600);
+    expect(yaml.parse(content).time_limit).toBe(3600);
+  });
+
+  it.each([[-5], [0], [1.5]])(
+    'rejects an invalid time limit of %p',
+    timeLimit => {
+      expect(buildWithTimeLimit(timeLimit)).toBe('');
+      expect(window.alert).toHaveBeenCalled();
+    }
+  );
+});
+
+describe('buildAlgorithmConfig outdir_max', () => {
+  const buildWithOutdirMax = (outdirMax: AlgorithmData['outdirMax']) => {
+    const data = baseAlgorithmData();
+    data.outdirMax = outdirMax;
+    return buildAlgorithmConfig(data);
+  };
+
+  it.each([[undefined], ['']])(
+    'defaults outdir_max to 20 when the value is %p',
+    outdirMax => {
+      const content = buildWithOutdirMax(outdirMax);
+      expect(content).not.toBe('');
+      expect(yaml.parse(content).outdir_max).toBe(20);
+    }
+  );
+
+  it('uses the provided outdir_max', () => {
+    const content = buildWithOutdirMax(50);
+    expect(yaml.parse(content).outdir_max).toBe(50);
+  });
+
+  it.each([[0], [-1], [2.5]])(
+    'rejects an invalid outdir_max of %p',
+    outdirMax => {
+      expect(buildWithOutdirMax(outdirMax)).toBe('');
+      expect(window.alert).toHaveBeenCalled();
+    }
+  );
+});
+
 describe('configInputToInputRow', () => {
   it('loads a required input', () => {
     expect(

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Typography, IconButton, Tooltip } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import InfoIcon from '@mui/icons-material/Info';
 import { MaapSettings, useMaapContext } from '../../MaapContext';
@@ -10,6 +9,7 @@ import { IDocumentManager } from '@jupyterlab/docmanager';
 import { Notification } from '@jupyterlab/apputils';
 import { FORM_FIELDS, ALGORITHM_INPUT_TYPES } from '../../constants';
 import { FormRow } from './FormRow';
+import { FormSection } from './FormSection';
 import { AlgorithmData, AlgorithmInputRow } from '../../types/registration';
 import {
   buildAlgorithmConfig,
@@ -53,6 +53,7 @@ export const RegistrationForm = ({
   const [baseContainerURL, setBaseContainerURL] = useState<string>('');
   const [loadedBaseContainerURL, setLoadedBaseContainerURL] =
     useState<string>('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   useEffect(() => {
     getLatestSettings().then(s => {
@@ -91,6 +92,7 @@ export const RegistrationForm = ({
 
   const populateFormWithConfig = (config: AlgorithmConfig) => {
     clearForm(setInputRows, setUseAlgorithmContainer);
+    setShowAdvanced(false);
     if (!config || typeof config !== 'object') {
       Notification.error(
         'Selected file is not a valid algorithm configuration.',
@@ -129,6 +131,11 @@ export const RegistrationForm = ({
       }
     });
 
+    // Expand the advanced section if the config sets any advanced options
+    setShowAdvanced(
+      config.time_limit !== undefined && config.time_limit !== null
+    );
+
     // Handle inputs
     // TODO: handle outputs when that is configurable
     if (config.inputs && Array.isArray(config.inputs)) {
@@ -152,6 +159,7 @@ export const RegistrationForm = ({
   const handleClearForm = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     clearForm(setInputRows, setUseAlgorithmContainer);
+    setShowAdvanced(false);
     setLoadedBaseContainerURL('');
     setBaseContainerURL(settings?.defaultAppImage ?? '');
   };
@@ -195,6 +203,15 @@ export const RegistrationForm = ({
     }
     if (algorithmData.coresMin) {
       algorithmData.coresMin = Number(algorithmData.coresMin);
+    }
+    // Output directory size is optional; a blank value falls back to the
+    // default in buildAlgorithmConfig
+    if (algorithmData.outdirMax) {
+      algorithmData.outdirMax = Number(algorithmData.outdirMax);
+    }
+    // Time limit is optional; an empty value is dropped in buildAlgorithmConfig
+    if (algorithmData.timeLimit) {
+      algorithmData.timeLimit = Number(algorithmData.timeLimit);
     }
 
     if (inputRows.length > 0) {
@@ -269,255 +286,294 @@ export const RegistrationForm = ({
           </p> */}
           <form onSubmit={handleFormSubmit}>
             <br></br>
-            <Typography variant="h6" gutterBottom>
-              General Information
-            </Typography>
-            <table className="st-table margin-bottom-3">
-              <tbody>
-                <FormRow
-                  key={FORM_FIELDS.algorithmName.name}
-                  formInput={FORM_FIELDS.algorithmName}
-                />
-                <FormRow
-                  key={FORM_FIELDS.algorithmVersion.name}
-                  formInput={FORM_FIELDS.algorithmVersion}
-                />
-                <FormRow
-                  key={FORM_FIELDS.algorithmDescription.name}
-                  formInput={FORM_FIELDS.algorithmDescription}
-                />
-                <FormRow formInput={FORM_FIELDS.codeRepository} />
-                <FormRow
-                  key={FORM_FIELDS.runCommand.name}
-                  formInput={FORM_FIELDS.runCommand}
-                />
-              </tbody>
-            </table>
-            <Typography variant="h6" gutterBottom>
-              Build Information
-            </Typography>
-            <div style={{ marginBottom: '16px' }}>
-              <input
-                type="checkbox"
-                checked={useAlgorithmContainer}
-                onChange={() =>
-                  handleSetUseAlgorithmContainer(!useAlgorithmContainer)
-                }
-              />
-              <label>Use pre-built algorithm container</label>
-            </div>
-            <table className="st-table margin-bottom-3">
-              <tbody>
-                <div
-                  style={{ display: useAlgorithmContainer ? 'block' : 'none' }}
-                >
+            <FormSection
+              title="General Information"
+              className="margin-bottom-3"
+            >
+              <table className="st-table">
+                <tbody>
                   <FormRow
-                    key={FORM_FIELDS.algorithmContainerURL.name}
-                    formInput={FORM_FIELDS.algorithmContainerURL}
-                  />
-                </div>
-                <div
-                  style={{ display: useAlgorithmContainer ? 'none' : 'block' }}
-                >
-                  <FormRow
-                    key={FORM_FIELDS.baseContainerURL.name}
-                    formInput={FORM_FIELDS.baseContainerURL}
-                    value={baseContainerURL}
-                    onChange={setBaseContainerURL}
-                    options={[
-                      settings?.defaultAppImage,
-                      settings?.currentAppImage,
-                      loadedBaseContainerURL
-                    ]
-                      .filter(
-                        (v, i, arr): v is string => !!v && arr.indexOf(v) === i
-                      )
-                      .map(v => ({ label: v, value: v }))}
+                    key={FORM_FIELDS.algorithmName.name}
+                    formInput={FORM_FIELDS.algorithmName}
                   />
                   <FormRow
-                    key={FORM_FIELDS.buildCommand.name}
-                    formInput={FORM_FIELDS.buildCommand}
+                    key={FORM_FIELDS.algorithmVersion.name}
+                    formInput={FORM_FIELDS.algorithmVersion}
                   />
-                </div>
-              </tbody>
-            </table>
-            <Typography variant="h6" gutterBottom>
-              Resource Requirements
-            </Typography>
-            <table className="st-table margin-bottom-3">
-              <tbody>
-                <FormRow formInput={FORM_FIELDS.ramMin} />
-                <FormRow formInput={FORM_FIELDS.coresMin} />
-              </tbody>
-            </table>
-            <Typography variant="h6" gutterBottom>
-              Metadata
-            </Typography>
-            <table className="st-table margin-bottom-3">
-              <tbody>
-                <FormRow formInput={FORM_FIELDS.author} />
-                <FormRow formInput={FORM_FIELDS.contributor} />
-                <FormRow formInput={FORM_FIELDS.license} />
-                <FormRow formInput={FORM_FIELDS.releaseNotes} />
-                <FormRow formInput={FORM_FIELDS.citation} />
-                <FormRow formInput={FORM_FIELDS.keywords} />
-              </tbody>
-            </table>
-            <Typography variant="h6" gutterBottom>
-              Inputs
-            </Typography>
-            <table className="st-table inputs-table">
-              <thead>
-                <tr>
-                  <th className="icon-cell">
-                    <IconButton
-                      color="primary"
-                      onClick={addInputRow}
-                      size="small"
-                    >
-                      <AddIcon style={{ fontSize: '16px' }} />
-                    </IconButton>
-                  </th>
-                  <th>
-                    Name <span style={{ color: 'red' }}> *</span>
-                  </th>
-                  <th>
-                    Label <span style={{ color: 'red' }}> *</span>
-                  </th>
-                  <th>
-                    Description <span style={{ color: 'red' }}> *</span>
-                  </th>
-                  <th>
-                    Type <span style={{ color: 'red' }}> *</span>
-                  </th>
-                  <th className="checkbox-cell">Required?</th>
-                  <th className="default-cell">
-                    Default Value
-                    <Tooltip title="Default values are not needed for optional inputs. If an input is required and no default value is provided, a value must be provided when the job is submitted.">
-                      <IconButton
-                        size="small"
-                        style={{ marginLeft: '8px', padding: '1px' }}
-                      >
-                        <InfoIcon style={{ fontSize: '14px' }} />
-                      </IconButton>
-                    </Tooltip>
-                  </th>
-                  <th className="icon-cell"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {inputRows.length === 0 ? (
+                  <FormRow
+                    key={FORM_FIELDS.algorithmDescription.name}
+                    formInput={FORM_FIELDS.algorithmDescription}
+                  />
+                  <FormRow formInput={FORM_FIELDS.codeRepository} />
+                  <FormRow
+                    key={FORM_FIELDS.runCommand.name}
+                    formInput={FORM_FIELDS.runCommand}
+                  />
+                </tbody>
+              </table>
+            </FormSection>
+            <FormSection title="Build Information" className="margin-bottom-3">
+              <table className="st-table">
+                <tbody>
+                  {/* A table row so the checkbox lines up with the labels of the
+                      other Build Information fields */}
                   <tr>
-                    <td
-                      colSpan={8}
-                      style={{
-                        textAlign: 'center',
-                        padding: '20px'
-                      }}
-                    >
-                      <i>No inputs specified</i>
+                    <td colSpan={2} className="checkbox-label-cell">
+                      <input
+                        id="useAlgorithmContainer"
+                        type="checkbox"
+                        checked={useAlgorithmContainer}
+                        onChange={() =>
+                          handleSetUseAlgorithmContainer(!useAlgorithmContainer)
+                        }
+                      />
+                      <label htmlFor="useAlgorithmContainer">
+                        Use pre-built algorithm container
+                      </label>
                     </td>
                   </tr>
-                ) : (
-                  inputRows.map(row => (
-                    <tr key={row.id}>
-                      <td className="icon-cell"></td>
-                      <td>
-                        <input
-                          type="text"
-                          name={`input_${row.id}_name`}
-                          placeholder="Enter input name"
-                          className="st-input compact"
-                          required={true}
-                          value={row.name}
-                          onChange={e =>
-                            updateInputRow(row.id, 'name', e.target.value)
-                          }
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          name={`input_${row.id}_label`}
-                          placeholder="Enter input label"
-                          className="st-input compact"
-                          required={true}
-                          value={row.label}
-                          onChange={e =>
-                            updateInputRow(row.id, 'label', e.target.value)
-                          }
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          name={`input_${row.id}_description`}
-                          placeholder="Enter input description"
-                          className="st-input compact"
-                          required={true}
-                          value={row.description}
-                          onChange={e =>
-                            updateInputRow(
-                              row.id,
-                              'description',
-                              e.target.value
-                            )
-                          }
-                        />
-                      </td>
-                      <td>
-                        <select
-                          name={`input_${row.id}_type`}
-                          required={true}
-                          className="st-input compact"
-                          value={row.type}
-                          onChange={e =>
-                            updateInputRow(row.id, 'type', e.target.value)
-                          }
-                        >
-                          {ALGORITHM_INPUT_TYPES.map(type => (
-                            <option key={type} value={type}>
-                              {type}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="checkbox-cell">
-                        <input
-                          type="checkbox"
-                          name={`input_${row.id}_required`}
-                          checked={row.required}
-                          onChange={e =>
-                            updateInputRow(row.id, 'required', e.target.checked)
-                          }
-                        />
-                      </td>
-                      <td className="default-cell">
-                        {row.required && (
-                          <DefaultValueInput
-                            name={`input_${row.id}_default`}
-                            type={row.type}
-                            value={row.default}
-                            onChange={value =>
-                              updateInputRow(row.id, 'default', value)
-                            }
-                          />
-                        )}
-                      </td>
-                      <td className="icon-cell">
+                  <div
+                    style={{
+                      display: useAlgorithmContainer ? 'block' : 'none'
+                    }}
+                  >
+                    <FormRow
+                      key={FORM_FIELDS.algorithmContainerURL.name}
+                      formInput={FORM_FIELDS.algorithmContainerURL}
+                    />
+                  </div>
+                  <div
+                    style={{
+                      display: useAlgorithmContainer ? 'none' : 'block'
+                    }}
+                  >
+                    <FormRow
+                      key={FORM_FIELDS.baseContainerURL.name}
+                      formInput={FORM_FIELDS.baseContainerURL}
+                      value={baseContainerURL}
+                      onChange={setBaseContainerURL}
+                      options={[
+                        settings?.defaultAppImage,
+                        settings?.currentAppImage,
+                        loadedBaseContainerURL
+                      ]
+                        .filter(
+                          (v, i, arr): v is string =>
+                            !!v && arr.indexOf(v) === i
+                        )
+                        .map(v => ({ label: v, value: v }))}
+                    />
+                    <FormRow
+                      key={FORM_FIELDS.buildCommand.name}
+                      formInput={FORM_FIELDS.buildCommand}
+                    />
+                  </div>
+                </tbody>
+              </table>
+            </FormSection>
+            <FormSection
+              title="Resource Requirements"
+              className="margin-bottom-3"
+            >
+              <table className="st-table">
+                <tbody>
+                  <FormRow formInput={FORM_FIELDS.ramMin} />
+                  <FormRow formInput={FORM_FIELDS.coresMin} />
+                  <FormRow formInput={FORM_FIELDS.outdirMax} />
+                </tbody>
+              </table>
+            </FormSection>
+            <FormSection title="Metadata" className="margin-bottom-3">
+              <table className="st-table">
+                <tbody>
+                  <FormRow formInput={FORM_FIELDS.author} />
+                  <FormRow formInput={FORM_FIELDS.contributor} />
+                  <FormRow formInput={FORM_FIELDS.license} />
+                  <FormRow formInput={FORM_FIELDS.releaseNotes} />
+                  <FormRow formInput={FORM_FIELDS.citation} />
+                  <FormRow formInput={FORM_FIELDS.keywords} />
+                </tbody>
+              </table>
+            </FormSection>
+            <FormSection
+              title="Algorithm Input Parameters"
+              className="margin-bottom-3"
+            >
+              <table className="st-table inputs-table">
+                <thead>
+                  <tr>
+                    <th className="icon-cell"></th>
+                    <th>
+                      Name <span style={{ color: 'red' }}> *</span>
+                    </th>
+                    <th>
+                      Label <span style={{ color: 'red' }}> *</span>
+                    </th>
+                    <th>
+                      Description <span style={{ color: 'red' }}> *</span>
+                    </th>
+                    <th>
+                      Type <span style={{ color: 'red' }}> *</span>
+                    </th>
+                    <th className="checkbox-cell">Required?</th>
+                    <th className="default-cell">
+                      Default Value
+                      <Tooltip title="Default values are not needed for optional inputs. If an input is required and no default value is provided, a value must be provided when the job is submitted.">
                         <IconButton
-                          color="error"
                           size="small"
-                          onClick={() => removeInputRow(row.id)}
+                          style={{ marginLeft: '8px', padding: '1px' }}
                         >
-                          <DeleteIcon style={{ fontSize: '16px' }} />
+                          <InfoIcon style={{ fontSize: '14px' }} />
                         </IconButton>
+                      </Tooltip>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inputRows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        style={{
+                          textAlign: 'center',
+                          padding: '20px'
+                        }}
+                      >
+                        <i>No inputs specified</i>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    inputRows.map(row => (
+                      <tr key={row.id}>
+                        <td className="icon-cell">
+                          <Tooltip title="Remove input">
+                            <IconButton
+                              color="error"
+                              size="small"
+                              onClick={() => removeInputRow(row.id)}
+                              aria-label="Remove input"
+                            >
+                              <DeleteIcon style={{ fontSize: '16px' }} />
+                            </IconButton>
+                          </Tooltip>
+                        </td>
+                        <td>
+                          <input
+                            type="text"
+                            name={`input_${row.id}_name`}
+                            placeholder="Enter input name"
+                            className="st-input compact"
+                            required={true}
+                            value={row.name}
+                            onChange={e =>
+                              updateInputRow(row.id, 'name', e.target.value)
+                            }
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="text"
+                            name={`input_${row.id}_label`}
+                            placeholder="Enter input label"
+                            className="st-input compact"
+                            required={true}
+                            value={row.label}
+                            onChange={e =>
+                              updateInputRow(row.id, 'label', e.target.value)
+                            }
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="text"
+                            name={`input_${row.id}_description`}
+                            placeholder="Enter input description"
+                            className="st-input compact"
+                            required={true}
+                            value={row.description}
+                            onChange={e =>
+                              updateInputRow(
+                                row.id,
+                                'description',
+                                e.target.value
+                              )
+                            }
+                          />
+                        </td>
+                        <td>
+                          <select
+                            name={`input_${row.id}_type`}
+                            required={true}
+                            className="st-input compact"
+                            value={row.type}
+                            onChange={e =>
+                              updateInputRow(row.id, 'type', e.target.value)
+                            }
+                          >
+                            {ALGORITHM_INPUT_TYPES.map(type => (
+                              <option key={type} value={type}>
+                                {type}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="checkbox-cell">
+                          <input
+                            type="checkbox"
+                            name={`input_${row.id}_required`}
+                            checked={row.required}
+                            onChange={e =>
+                              updateInputRow(
+                                row.id,
+                                'required',
+                                e.target.checked
+                              )
+                            }
+                          />
+                        </td>
+                        <td className="default-cell">
+                          {row.required && (
+                            <DefaultValueInput
+                              name={`input_${row.id}_default`}
+                              type={row.type}
+                              value={row.default}
+                              onChange={value =>
+                                updateInputRow(row.id, 'default', value)
+                              }
+                            />
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                  {/* Add button sits below the last row so users don't have to
+                      scroll back up to the header to add another input */}
+                  <tr>
+                    <td colSpan={7}>
+                      {/* type="button" so clicking it doesn't submit the form */}
+                      <button
+                        type="button"
+                        className="st-button secondary add-input-button"
+                        onClick={addInputRow}
+                      >
+                        Add Input
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </FormSection>
+            <FormSection
+              title="Advanced"
+              expanded={showAdvanced}
+              onExpandedChange={setShowAdvanced}
+            >
+              <table className="st-table">
+                <tbody>
+                  <FormRow formInput={FORM_FIELDS.timeLimit} />
+                </tbody>
+              </table>
+            </FormSection>
             <Box mt={4} sx={{ display: 'flex', gap: 2 }}>
               <button type="submit" className="st-button" disabled={false}>
                 Register Algorithm

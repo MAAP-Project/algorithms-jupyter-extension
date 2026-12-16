@@ -34,4 +34,5 @@ export type AlgorithmConfig = {
   inputs: AlgorithmConfigInput[];
   outputs: AlgorithmConfigOutput[];
   outdir_max: number;
+  time_limit?: number;
 };
