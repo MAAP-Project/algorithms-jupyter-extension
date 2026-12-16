@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Typography, IconButton, Tooltip } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import InfoIcon from '@mui/icons-material/Info';
 import { MaapSettings, useMaapContext } from '../../MaapContext';
@@ -396,19 +395,14 @@ export const RegistrationForm = ({
                 </tbody>
               </table>
             </FormSection>
-            <FormSection title="Inputs" className="margin-bottom-3">
+            <FormSection
+              title="Algorithm Input Parameters"
+              className="margin-bottom-3"
+            >
               <table className="st-table inputs-table">
                 <thead>
                   <tr>
-                    <th className="icon-cell">
-                      <IconButton
-                        color="primary"
-                        onClick={addInputRow}
-                        size="small"
-                      >
-                        <AddIcon style={{ fontSize: '16px' }} />
-                      </IconButton>
-                    </th>
+                    <th className="icon-cell"></th>
                     <th>
                       Name <span style={{ color: 'red' }}> *</span>
                     </th>
@@ -433,14 +427,13 @@ export const RegistrationForm = ({
                         </IconButton>
                       </Tooltip>
                     </th>
-                    <th className="icon-cell"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {inputRows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={8}
+                        colSpan={7}
                         style={{
                           textAlign: 'center',
                           padding: '20px'
@@ -452,7 +445,18 @@ export const RegistrationForm = ({
                   ) : (
                     inputRows.map(row => (
                       <tr key={row.id}>
-                        <td className="icon-cell"></td>
+                        <td className="icon-cell">
+                          <Tooltip title="Remove input">
+                            <IconButton
+                              color="error"
+                              size="small"
+                              onClick={() => removeInputRow(row.id)}
+                              aria-label="Remove input"
+                            >
+                              <DeleteIcon style={{ fontSize: '16px' }} />
+                            </IconButton>
+                          </Tooltip>
+                        </td>
                         <td>
                           <input
                             type="text"
@@ -539,18 +543,23 @@ export const RegistrationForm = ({
                             />
                           )}
                         </td>
-                        <td className="icon-cell">
-                          <IconButton
-                            color="error"
-                            size="small"
-                            onClick={() => removeInputRow(row.id)}
-                          >
-                            <DeleteIcon style={{ fontSize: '16px' }} />
-                          </IconButton>
-                        </td>
                       </tr>
                     ))
                   )}
+                  {/* Add button sits below the last row so users don't have to
+                      scroll back up to the header to add another input */}
+                  <tr>
+                    <td colSpan={7}>
+                      {/* type="button" so clicking it doesn't submit the form */}
+                      <button
+                        type="button"
+                        className="st-button secondary add-input-button"
+                        onClick={addInputRow}
+                      >
+                        Add Input
+                      </button>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </FormSection>

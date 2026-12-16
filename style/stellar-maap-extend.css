@@ -75,6 +75,18 @@
   white-space: nowrap;
 }
 
+/* Size the Required column to its header text. The extra .st-table class
+   raises specificity above maap-dps-jupyter-extension's global
+   `.inputs-table th:not(.icon-cell) { min-width: ... }` rule, which otherwise
+   applies to this table too and stretches the column to an input's width. */
+.inputs-table.st-table th.checkbox-cell,
+.inputs-table.st-table td.checkbox-cell {
+  min-width: 0;
+  width: 1%;
+  padding-left: var(--st-grid-unit);
+  padding-right: var(--st-grid-unit);
+}
+
 /* Keep the column width stable while the default input is hidden */
 .inputs-table th.default-cell,
 .inputs-table td.default-cell {
@@ -92,4 +104,10 @@
 
 .st-table td.checkbox-label-cell input[type='checkbox'] {
   margin: 0;
+}
+
+/* Outline and label the secondary "Add Input" button in the primary blue */
+.st-button.secondary.add-input-button {
+  border-color: var(--st-button-primary-background-color);
+  color: var(--st-button-primary-background-color);
 }
