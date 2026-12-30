@@ -15,6 +15,7 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import { JupyterFrontEnd } from '@jupyterlab/application';
 import { MaapApi } from '../../utils/api';
+import { formatInputDefault, formatInputRequired } from './utils';
 
 type DataGridProps = {
   jupyterApp: JupyterFrontEnd;
@@ -207,7 +208,15 @@ export const DataGrid = ({ jupyterApp, api }: DataGridProps) => {
     }),
     onExpandedChange: row => handleRowExpand(row),
     renderTopToolbarCustomActions: () => (
-      <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          rowGap: 1,
+          height: '100%'
+        }}
+      >
         <Typography variant="h6" sx={{ ml: 2, mr: 2 }}>
           Algorithm Search and Discovery
         </Typography>
@@ -226,6 +235,7 @@ export const DataGrid = ({ jupyterApp, api }: DataGridProps) => {
         </Tooltip>
         <button
           className="st-button"
+          style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
           onClick={() => openRegisterAlgorithm(jupyterApp, null)}
         >
           Register New Algorithm
@@ -267,7 +277,12 @@ export const DataGrid = ({ jupyterApp, api }: DataGridProps) => {
             <tbody>
               <tr>
                 <td className="st-label-cell">Process ID</td>
-                <td>{processDetails.processID ?? '-'}</td>
+                <td>
+                  <span>
+                    {processDetails.processID ?? '-'}
+                    <CopyButton hash={processDetails.processID} />
+                  </span>
+                </td>
               </tr>
               <tr>
                 <td className="st-label-cell">Code Repository</td>
@@ -325,6 +340,7 @@ export const DataGrid = ({ jupyterApp, api }: DataGridProps) => {
                     <th>Label</th>
                     <th>Description</th>
                     <th>Type</th>
+                    <th>Required?</th>
                     <th>Default Value</th>
                   </tr>
                 </thead>
@@ -337,19 +353,17 @@ export const DataGrid = ({ jupyterApp, api }: DataGridProps) => {
                           <td>{value.name ?? '-'}</td>
                           <td>{value.placeholder ?? '-'}</td>
                           <td>{value.description ?? '-'}</td>
-                          <td>{value.type ?? '-'}</td>
-                          <td>
-                            {value.default
-                              ? (value.default['path'] ?? value.default)
-                              : '-'}
-                          </td>
+                          {/* Optional inputs are marked with a trailing '?' on the type */}
+                          <td>{value.type?.replace(/\?$/, '') || '-'}</td>
+                          <td>{formatInputRequired(value)}</td>
+                          <td>{formatInputDefault(value)}</td>
                         </tr>
                       )
                     )
                   ) : (
                     <tr>
                       <td
-                        colSpan={5}
+                        colSpan={6}
                         style={{ textAlign: 'center', fontStyle: 'italic' }}
                       >
                         No inputs defined.
@@ -369,7 +383,7 @@ export const DataGrid = ({ jupyterApp, api }: DataGridProps) => {
     <>
       <div
         className="ag-theme-stellar algorithms-table"
-        style={{ height: '100%', width: '100%' }}
+        style={{ height: '100%', width: '100%', overflow: 'scroll' }}
       >
         <MaterialReactTable table={table} />
       </div>
